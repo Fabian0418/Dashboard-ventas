@@ -94,3 +94,9 @@ def ventas_por_dia_semana(df):
     prom = por_dia.groupby("dia_semana", as_index=False)["ingreso"].mean()
     prom["dia_semana"] = pd.Categorical(prom["dia_semana"], categories=orden, ordered=True)
     return prom.sort_values("dia_semana")
+def margen_por_categoria(df):
+    g = df.groupby("categoria", as_index=False).agg(
+        ingreso=("ingreso", "sum"), utilidad=("utilidad", "sum")
+    )
+    g["margen"] = g["utilidad"] / g["ingreso"] * 100
+    return g.sort_values("margen")
