@@ -21,3 +21,7 @@ streamlit run app.py
 - Modelado de una base relacional (productos y ventas) y consultas SQL con JOIN
 - Cálculo de indicadores: ingresos, utilidad, ticket promedio
 - Filtros interactivos por fechas y categorías
+
+## Enlace donde se subio el proyecto para demo: 
+
+https://dashboard-ventas-qlkljpmam8skrecpjpcx4p.streamlit.app/ 
