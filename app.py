@@ -58,6 +58,11 @@ def nombre_desde_archivo(nombre_archivo):
     return " ".join(palabras).title() or "Mi negocio"
 
 
+def filtrar(datos, desde, hasta, cats):
+    mascara = datos["fecha"].between(desde.isoformat(), hasta.isoformat()) & datos["categoria"].isin(cats)
+    return datos[mascara]
+
+
 def variacion(actual, anterior):
     """Texto de variación porcentual respecto al periodo anterior."""
     if not anterior:
