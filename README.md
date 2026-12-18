@@ -6,7 +6,7 @@
 
 Dashboard interactivo que analiza seis meses de ventas de una bodega peruana (datos ficticios): indicadores, productos más vendidos, márgenes, métodos de pago (Yape, Plin, efectivo, tarjeta) y análisis ABC.
 
-![Captura del dashboard](docs/captura.png)
+![Captura del dashboard](docs/Dashboard.png)
 
 ## 💡 Hallazgos (con los datos de ejemplo)
 
