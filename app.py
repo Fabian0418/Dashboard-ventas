@@ -3,7 +3,9 @@ import sys
 from datetime import date, timedelta
 from pathlib import Path
 
+import pandas as pd
 import plotly.express as px
+import plotly.graph_objects as go
 import streamlit as st
 
 sys.path.append(str(Path(__file__).parent / "src"))
@@ -24,10 +26,36 @@ st.set_page_config(page_title="Dashboard Bodega", page_icon="🛒", layout="wide
 st.title("🛒 Dashboard de ventas - Bodega")
 st.caption("Datos ficticios de una bodega peruana · Python, SQL, pandas y Plotly")
 
+COLUMNAS = ["fecha", "ticket", "metodo_pago", "cantidad", "nombre", "categoria", "ingreso", "utilidad"]
+
 
 @st.cache_data
-def cargar(desde, hasta, cats):
-    return q.detalle(desde, hasta, list(cats))
+def datos_de_ejemplo():
+    desde, hasta = q.rango_de_fechas()
+    return q.detalle(desde, hasta, q.categorias())
+
+
+def leer_csv(archivo):
+    """Lee un CSV subido por el usuario. Devuelve (datos, mensaje_de_error)."""
+    try:
+        df = pd.read_csv(archivo)
+        faltan = [c for c in COLUMNAS if c not in df.columns]
+        if faltan:
+            return None, "Faltan columnas: " + ", ".join(faltan)
+        df = df[COLUMNAS].copy()
+        if df.empty:
+            return None, "El CSV está vacío."
+        df["fecha"] = pd.to_datetime(df["fecha"]).dt.strftime("%Y-%m-%d")
+        for col in ["ticket", "cantidad", "ingreso", "utilidad"]:
+            df[col] = pd.to_numeric(df[col])
+        return df, None
+    except Exception:
+        return None, "No pude leer el archivo. Revisa que tenga el formato correcto."
+
+
+def filtrar(datos, desde, hasta, cats):
+    mascara = datos["fecha"].between(desde.isoformat(), hasta.isoformat()) & datos["categoria"].isin(cats)
+    return datos[mascara]
 
 
 def variacion(actual, anterior):
@@ -37,21 +65,38 @@ def variacion(actual, anterior):
     return f"{(actual - anterior) / anterior * 100:+.1f}%"
 
 
+# ---------- Origen de los datos ----------
+st.sidebar.header("Datos")
+archivo = st.sidebar.file_uploader(
+    "Sube tu propio CSV de ventas (opcional)",
+    type="csv",
+    help="Usa el mismo formato del CSV que se descarga en 'Ver datos detallados'.",
+)
+datos = datos_de_ejemplo()
+if archivo is not None:
+    subidos, error = leer_csv(archivo)
+    if error:
+        st.sidebar.error(error)
+    else:
+        datos = subidos
+        st.sidebar.success("Usando tu archivo CSV.")
+
 # ---------- Filtros (barra lateral) ----------
-min_f, max_f = q.rango_de_fechas()
-min_d, max_d = date.fromisoformat(min_f), date.fromisoformat(max_f)
+min_d = date.fromisoformat(datos["fecha"].min())
+max_d = date.fromisoformat(datos["fecha"].max())
+todas = sorted(datos["categoria"].unique())
 
 st.sidebar.header("Filtros")
 rango = st.sidebar.date_input(
     "Periodo", value=(min_d, max_d), min_value=min_d, max_value=max_d
 )
-cats = st.sidebar.multiselect("Categorías", q.categorias(), default=q.categorias())
+cats = st.sidebar.multiselect("Categorías", todas, default=todas)
 
 if len(rango) != 2 or not cats:
     st.info("Elige un periodo (fecha inicial y final) y al menos una categoría.")
     st.stop()
 
-df = cargar(rango[0].isoformat(), rango[1].isoformat(), tuple(cats))
+df = filtrar(datos, rango[0], rango[1], cats)
 if df.empty:
     st.warning("No hay ventas con esos filtros.")
     st.stop()
@@ -62,7 +107,7 @@ prev_fin = rango[0] - timedelta(days=1)
 prev_ini = prev_fin - timedelta(days=dias - 1)
 k_prev = None
 if prev_ini >= min_d:
-    df_prev = cargar(prev_ini.isoformat(), prev_fin.isoformat(), tuple(cats))
+    df_prev = filtrar(datos, prev_ini, prev_fin, cats)
     if not df_prev.empty:
         k_prev = q.kpis(df_prev)
 
@@ -88,6 +133,10 @@ st.divider()
 tab1, tab2, tab3 = st.tabs(["📈 Resumen", "📦 Productos", "💳 Clientes y pagos"])
 
 with tab1:
+    st.subheader("💡 Hallazgos")
+    for texto in q.hallazgos(df):
+        st.markdown(f"- {texto}")
+
     fig = px.line(q.ventas_por_dia(df), x="fecha", y="ingreso", title="Ventas por día")
     fig.update_layout(xaxis_title=None, yaxis_title="S/")
     st.plotly_chart(fig, width="stretch")
@@ -113,6 +162,25 @@ with tab2:
                  title="Margen de ganancia por categoría (%)", text_auto=".1f")
     fig.update_layout(xaxis_title="%", yaxis_title=None)
     st.plotly_chart(fig, width="stretch")
+
+    # Análisis ABC (Pareto)
+    abc = q.analisis_abc(df)
+    colores = {"A": "#0F766E", "B": "#F59E0B", "C": "#94A3B8"}
+    fig = go.Figure()
+    fig.add_bar(x=abc["nombre"], y=abc["ingreso"], name="Ventas (S/)",
+                marker_color=abc["clase"].map(colores).tolist())
+    fig.add_scatter(x=abc["nombre"], y=abc["acumulado"], name="% acumulado", yaxis="y2",
+                    mode="lines+markers", line=dict(color="#0F172A"))
+    fig.update_layout(
+        title="Análisis ABC (Pareto) de productos",
+        yaxis=dict(title="S/"),
+        yaxis2=dict(title="% acumulado", overlaying="y", side="right", range=[0, 105]),
+        xaxis_tickangle=-45,
+        legend=dict(orientation="h", y=1.15),
+    )
+    st.plotly_chart(fig, width="stretch")
+    st.caption("A (verde): productos que forman el 80% de las ventas · "
+               "B (amarillo): el siguiente 15% · C (gris): el último 5%.")
 
 with tab3:
     fig = px.pie(q.ventas_por_metodo(df), names="metodo_pago", values="ingreso", color="metodo_pago",

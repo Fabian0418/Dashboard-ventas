@@ -89,7 +89,7 @@ def ventas_por_metodo(df):
 def ventas_por_dia_semana(df):
     orden = ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo"]
     d = df.copy()
-    d["dia_semana"] = pd.to_datetime(d["fecha"]).dt.dayofweek.map(dict(enumerate(orden)))
+    d["dia_semana"] = pd.to_datetime(d["fecha"]).dt.day_of_week.map(dict(enumerate(orden)))
     por_dia = d.groupby(["fecha", "dia_semana"], as_index=False)["ingreso"].sum()
     prom = por_dia.groupby("dia_semana", as_index=False)["ingreso"].mean()
     prom["dia_semana"] = pd.Categorical(prom["dia_semana"], categories=orden, ordered=True)
@@ -100,3 +100,60 @@ def margen_por_categoria(df):
     )
     g["margen"] = g["utilidad"] / g["ingreso"] * 100
     return g.sort_values("margen")
+
+def analisis_abc(df):
+    """Clasifica productos: A forman el 80% de las ventas, B el siguiente 15%, C el resto."""
+    p = (
+        df.groupby("nombre", as_index=False)["ingreso"].sum()
+        .sort_values("ingreso", ascending=False)
+        .reset_index(drop=True)
+    )
+    participacion = p["ingreso"] / p["ingreso"].sum() * 100
+    p["acumulado"] = participacion.cumsum()
+    previo = p["acumulado"] - participacion  # % acumulado ANTES de sumar este producto
+    p["clase"] = previo.apply(lambda x: "A" if x < 80 else ("B" if x < 95 else "C"))
+    return p
+
+
+def hallazgos(df):
+    """Conclusiones automáticas en texto, calculadas con los datos filtrados."""
+    textos = []
+
+    # 1. Fin de semana vs entre semana
+    d = ventas_por_dia(df)
+    d["dow"] = pd.to_datetime(d["fecha"]).dt.day_of_week
+    fin = d.loc[d["dow"] >= 4, "ingreso"].mean()    # viernes a domingo
+    semana = d.loc[d["dow"] < 4, "ingreso"].mean()  # lunes a jueves
+    if pd.notna(fin) and pd.notna(semana) and semana > 0:
+        dif = (fin / semana - 1) * 100
+        palabra = "más" if dif >= 0 else "menos"
+        textos.append(
+            f"De viernes a domingo se vende en promedio {abs(dif):.0f}% {palabra} por día "
+            "que de lunes a jueves."
+        )
+
+    # 2. Margen por categoría
+    m = margen_por_categoria(df)
+    if len(m) >= 2:
+        mejor, peor = m.iloc[-1], m.iloc[0]
+        textos.append(
+            f"{mejor['categoria']} es la categoría con mayor margen ({mejor['margen']:.1f}%) "
+            f"y {peor['categoria']} la de menor margen ({peor['margen']:.1f}%)."
+        )
+
+    # 3. Concentración de ventas (ABC)
+    abc = analisis_abc(df)
+    n_a = int((abc["clase"] == "A").sum())
+    textos.append(
+        f"{n_a} de {len(abc)} productos ({n_a / len(abc) * 100:.0f}%) generan "
+        "alrededor del 80% de las ventas."
+    )
+
+    # 4. Pagos digitales
+    pagos = ventas_por_metodo(df)
+    total = pagos["ingreso"].sum()
+    digital = pagos.loc[pagos["metodo_pago"].isin(["Yape", "Plin"]), "ingreso"].sum()
+    if digital > 0:
+        textos.append(f"Yape y Plin ya representan el {digital / total * 100:.0f}% de las ventas.")
+
+    return textos
