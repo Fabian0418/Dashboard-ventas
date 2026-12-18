@@ -1,7 +1,5 @@
 # 🛒 Dashboard de ventas - Bodega
 
-https://github.com/Fabian0418/dashboard-bodega/actions/workflows/tests.yml/badge.svg
-
 🔗 **Demo del dashboard:** https://dashboard-ventas-qlkljpmam8skrecpjpcx4p.streamlit.app/
 
 Dashboard interactivo que analiza seis meses de ventas de una bodega peruana (datos ficticios): indicadores, productos más vendidos, márgenes, métodos de pago (Yape, Plin, efectivo, tarjeta) y análisis ABC.
