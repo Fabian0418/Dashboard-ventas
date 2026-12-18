@@ -1,6 +1,6 @@
 # 🛒 Dashboard de ventas - Bodega
 
-![Tests](https://github.com/Fabian0418/dashboard-bodega/actions/workflows/tests.yml/badge.svg)
+https://github.com/Fabian0418/dashboard-bodega/actions/workflows/tests.yml/badge.svg
 
 🔗 **Demo del dashboard:** https://dashboard-ventas-qlkljpmam8skrecpjpcx4p.streamlit.app/
 
