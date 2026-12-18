@@ -22,9 +22,7 @@ px.defaults.color_discrete_sequence = [
     "#0F766E", "#F59E0B", "#3B82F6", "#EF4444", "#8B5CF6", "#64748B",
 ]
 
-st.set_page_config(page_title="Dashboard Bodega", page_icon="🛒", layout="wide")
-st.title("🛒 Dashboard de ventas - Bodega")
-st.caption("Datos ficticios de una bodega peruana · Python, SQL, pandas y Plotly")
+st.set_page_config(page_title="Dashboard de ventas", page_icon="🛒", layout="wide")
 
 COLUMNAS = ["fecha", "ticket", "metodo_pago", "cantidad", "nombre", "categoria", "ingreso", "utilidad"]
 
@@ -53,9 +51,11 @@ def leer_csv(archivo):
         return None, "No pude leer el archivo. Revisa que tenga el formato correcto."
 
 
-def filtrar(datos, desde, hasta, cats):
-    mascara = datos["fecha"].between(desde.isoformat(), hasta.isoformat()) & datos["categoria"].isin(cats)
-    return datos[mascara]
+def nombre_desde_archivo(nombre_archivo):
+    """'ventas_videojuegos.csv' -> 'Videojuegos'."""
+    palabras = Path(nombre_archivo).stem.replace("_", " ").replace("-", " ").split()
+    palabras = [p for p in palabras if p.lower() not in ("ventas", "venta", "datos", "csv")]
+    return " ".join(palabras).title() or "Mi negocio"
 
 
 def variacion(actual, anterior):
@@ -73,13 +73,25 @@ archivo = st.sidebar.file_uploader(
     help="Usa el mismo formato del CSV que se descarga en 'Ver datos detallados'.",
 )
 datos = datos_de_ejemplo()
+negocio = "Bodega"
+descripcion = "Datos ficticios de una bodega peruana"
 if archivo is not None:
     subidos, error = leer_csv(archivo)
     if error:
         st.sidebar.error(error)
     else:
         datos = subidos
+        negocio = nombre_desde_archivo(archivo.name)
+        descripcion = (f"Archivo: {archivo.name} · {len(datos):,} registros · "
+                       f"del {datos['fecha'].min()} al {datos['fecha'].max()}")
         st.sidebar.success("Usando tu archivo CSV.")
+
+# El nombre se puede cambiar a mano; se reinicia cuando cambia el archivo.
+negocio = st.sidebar.text_input("Nombre del negocio", value=negocio, key=f"negocio_{negocio}")
+negocio = negocio.strip() or "Mi negocio"
+
+st.title(f"🛒 Dashboard de ventas - {negocio}")
+st.caption(f"{descripcion} · Python, SQL, pandas y Plotly")
 
 # ---------- Filtros (barra lateral) ----------
 min_d = date.fromisoformat(datos["fecha"].min())
@@ -191,4 +203,4 @@ with tab3:
 with st.expander("Ver datos detallados"):
     st.dataframe(df, width="stretch")
     st.download_button("⬇️ Descargar CSV", df.to_csv(index=False).encode("utf-8"),
-                       "ventas_bodega.csv", "text/csv")
+                       f"ventas_{negocio.lower().replace(' ', '_')}.csv", "text/csv")
