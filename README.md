@@ -1,8 +1,10 @@
 # 🛒 Dashboard de ventas - Bodega
 
+![Tests](https://github.com/Fabian0418/Dashboard-ventas/actions/workflows/tests.yml/badge.svg)
+
 🔗 **Demo del dashboard:** https://dashboard-ventas-qlkljpmam8skrecpjpcx4p.streamlit.app/
 
-Dashboard interactivo que analiza seis meses de ventas de una bodega peruana (datos ficticios): indicadores, productos más vendidos, márgenes, métodos de pago (Yape, Plin, efectivo, tarjeta) y análisis ABC.
+Dashboard interactivo que analiza seis meses de ventas de una bodega peruana : indicadores, productos más vendidos, márgenes, métodos de pago (Yape, Plin, efectivo, tarjeta) y análisis ABC.
 
 ![Captura del dashboard](docs/Dashboard.png)
 
@@ -23,6 +25,21 @@ Estos textos se calculan automáticamente en el dashboard según el periodo y la
 - Análisis ABC (Pareto) de productos
 - Descarga de datos en CSV y posibilidad de **subir tu propio CSV**
 - Pruebas automáticas con `pytest` y verificación en GitHub Actions
+
+## 🧪 Pruébalo con tus propios datos
+
+El dashboard se adapta al CSV que subas: cambian el título, las categorías, los filtros, los gráficos y los hallazgos. Descarga uno de estos archivos de ejemplo y súbelo en el panel izquierdo de la [demo](https://dashboard-ventas-qlkljpmam8skrecpjpcx4p.streamlit.app/):
+
+| Archivo | Negocio | Periodo |
+|---|---|---|
+| [`ventas_videojuegos.csv`](ejemplos/ventas_videojuegos.csv) | Tienda de videojuegos | oct - dic 2026 |
+| [`ventas_cafeteria.csv`](ejemplos/ventas_cafeteria.csv) | Cafetería | jul - dic 2026 |
+
+Para descargarlos, abre el archivo en GitHub y presiona el ícono de **descarga** (arriba a la derecha de la tabla).
+
+También puedes usar tus propios datos. El CSV debe tener estas columnas:
+
+`fecha, ticket, metodo_pago, cantidad, nombre, categoria, ingreso, utilidad`
 
 ## 🧰 Tecnologías
 
@@ -55,8 +72,8 @@ Las consultas están escritas en SQL puro en [`sql/consultas.sql`](sql/consultas
 ## 🚀 Cómo ejecutarlo
 
 ```bash
-git clone https://github.com/Fabian0418/dashboard-bodega.git
-cd dashboard-bodega
+git clone https://github.com/Fabian0418/Dashboard-ventas.git
+cd Dashboard-ventas
 python -m venv venv
 venv\Scripts\activate        # Mac/Linux: source venv/bin/activate
 pip install -r requirements.txt
@@ -79,6 +96,7 @@ pytest
 │   ├── generar_datos.py # crea la base SQLite con datos ficticios
 │   └── consultas.py     # consultas y cálculos
 ├── sql/consultas.sql    # las mismas métricas en SQL puro
+├── ejemplos/            # CSV de prueba (videojuegos, cafetería)
 ├── tests/               # pruebas con pytest
 └── .github/workflows/   # ejecución automática de pruebas
 ```
